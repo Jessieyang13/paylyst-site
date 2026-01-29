@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Paylyst — Find pay mistakes in minutes (for junior doctors)</title>
+  <meta name="description" content="Paylyst helps junior doctors verify payslips, calculate expected pay (overtime, penalties, public holidays), and track discrepancies—without spreadsheets." />
+  <meta property="og:title" content="Paylyst — Find pay mistakes in minutes" />
+  <meta property="og:description" content="Built for junior doctors. Calculate what you should be paid, compare to your payslip, and track what you’re owed." />
+  <meta property="og:type" content="website" />
+
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --card:#0f1626;
+      --text:#e9eefc;
+      --muted:#b7c2e6;
+      --line: rgba(255,255,255,0.10);
+      --accent:#7aa7ff;
+      --accent2:#8dffcf;
+      --warn:#ffd37a;
+      --max: 1100px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 20% -10%, rgba(122,167,255,.22), transparent 60%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(141,255,207,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.5;
+    }
+    a{color:inherit}
+    .wrap{max-width:var(--max); margin:0 auto; padding: 22px;}
+    header{
+      position:sticky; top:0; z-index:20;
+      background: rgba(11,15,23,0.75);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    nav{display:flex; align-items:center; justify-content:space-between; gap:12px}
+    .brand{display:flex; gap:10px; align-items:center; font-weight:800; letter-spacing:.2px}
+    .logo{
+      width:34px;height:34px;border-radius:12px;
+      background: linear-gradient(135deg, rgba(122,167,255,.95), rgba(141,255,207,.95));
+      box-shadow: 0 10px 30px rgba(122,167,255,.15);
+    }
+    .links{display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
+    .links a{opacity:.9; text-decoration:none; font-size:14px}
+    .links a:hover{opacity:1; text-decoration:underline}
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      text-decoration:none;
+      font-weight:650;
+      font-size:14px;
+      cursor:pointer;
+      transition: transform .08s ease, border-color .12s ease, background .12s ease;
+      user-select:none;
+    }
+    .btn:hover{transform: translateY(-1px); border-color: rgba(255,255,255,0.22)}
+    .btn.primary{
+      border-color: transparent;
+      background: linear-gradient(135deg, rgba(122,167,255,1), rgba(141,255,207,1));
+      color:#06101a;
+    }
+    .btn.ghost{background: rgba(255,255,255,0.04)}
+    .hero{padding: 46px 0 18px}
+    .badge{
+      display:inline-flex; gap:10px; align-items:center;
+      padding: 7px 11px;
+      border:1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      font-size:13px;
+      color: var(--muted);
+    }
+    .dot{
+      width:8px;height:8px;border-radius:99px;
+      background: var(--warn);
+      box-shadow: 0 0 0 5px rgba(255,211,122,0.12);
+    }
+    h1{
+      font-size: clamp(36px, 5.5vw, 62px);
+      line-height: 1.03;
+      margin: 14px 0 10px;
+      letter-spacing:-.6px;
+    }
+    .sub{
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--muted);
+      max-width: 68ch;
+      margin: 0;
+    }
+    .cta{display:flex; gap:12px; flex-wrap:wrap; margin-top: 18px}
+    .tiny{color:rgba(233,238,252,0.75); font-size:13px; margin-top:12px}
+    .grid3{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:14px; margin-top: 20px}
+    .grid2{display:grid; grid-template-columns: 1.2fr .8fr; gap:14px}
+    .card{
+      background: rgba(255,255,255,0.035);
+      border:1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .card h3{margin:0 0 6px}
+    .muted{color: var(--muted)}
+    .section{padding: 28px 0; border-top:1px solid var(--line)}
+    .kicker{font-weight:800; letter-spacing:.2px; margin: 0 0 6px}
+    .lead{font-size: 18px; color: var(--muted); margin: 0 0 10px; max-width: 75ch}
+    .steps{counter-reset: step}
+    .step{
+      position:relative; padding-left: 44px; margin: 12px 0;
+    }
+    .step:before{
+      counter-increment: step;
+      content: counter(step);
+      position:absolute; left:0; top:0;
+      width: 32px; height: 32px; border-radius: 12px;
+      display:flex; align-items:center; justify-content:center;
+      background: rgba(122,167,255,0.18);
+      border:1px solid rgba(122,167,255,0.35);
+      color: var(--text);
+      font-weight:800;
+    }
+    ul{margin: 10px 0 0; padding-left: 18px; color: var(--muted)}
+    .pillrow{display:flex; flex-wrap:wrap; gap:10px; margin-top: 10px}
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      font-size: 13px;
+      color: rgba(233,238,252,0.86);
+    }
+    .pill b{color: var(--text)}
+    .pricing{
+      display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:14px;
+    }
+    .price{
+      font-size: 38px; font-weight: 900; letter-spacing:-.6px;
+      margin: 6px 0 0;
+    }
+    .small{font-size: 13px; color: rgba(233,238,252,0.75)}
+    .faq details{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .faq summary{
+      cursor:pointer;
+      font-weight: 800;
+      list-style:none;
+    }
+    .faq summary::-webkit-details-marker{display:none}
+    footer{padding: 26px 0; border-top:1px solid var(--line); color: rgba(233,238,252,0.7); font-size: 14px}
+    .mini{font-size: 12px; color: rgba(233,238,252,0.6)}
+    .fakeimg{
+      border-radius: 18px;
+      border:1px dashed rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.02);
+      padding: 16px;
+      min-height: 180px;
+      display:flex; align-items:center; justify-content:center;
+      text-align:center;
+      color: rgba(233,238,252,0.75);
+    }
+    .callout{
+      border-radius: 18px;
+      border:1px solid rgba(255,211,122,0.22);
+      background: rgba(255,211,122,0.08);
+      padding: 14px 14px;
+    }
+    .callout b{color: var(--text)}
+    .formrow{display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px}
+    input{
+      flex:1; min-width: 240px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      outline:none;
+    }
+    input::placeholder{color: rgba(233,238,252,0.5)}
+    @media (max-width: 980px){
+      .grid3{grid-template-columns: 1fr}
+      .grid2{grid-template-columns: 1fr}
+      .pricing{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <nav>
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>Paylyst</div>
+        </div>
+        <div class="links">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+          <a class="btn ghost" href="https://paylyst.base44.app/" target="_blank" rel="noreferrer">Open app</a>
+          <a class="btn primary" href="#pricing">Start checking</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="badge"><span class="dot"></span> Built for junior doctors with messy payslips</div>
+      <h1>Know exactly how much you’re losing — <br/>without learning payroll.</h1>
+      <p class="sub">
+        Junior doctors are busy, payslips are confusing, and underpayments are easy to miss.
+        <b>Paylyst</b> calculates what you should’ve been paid (overtime, penalties, public holidays) and compares it to your payslip — in minutes.
+      </p>
+
+      <div class="cta">
+        <a class="btn primary" href="https://paylyst.base44.app/" target="_blank" rel="noreferrer">▶️ Open Paylyst</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+        <button class="btn ghost" id="copyLinkBtn" type="button">🔗 Copy app link</button>
+      </div>
+
+      <div class="tiny">
+        No spreadsheets. No award law deep dives. Just a clear “expected vs actual” answer.
+      </div>
+
+      <div class="grid3" style="margin-top:18px">
+        <div class="card">
+          <h3>“I know it’s wrong…”</h3>
+          <p class="muted">…but you don’t know <b>how wrong</b>, or where the mistake is. Paylyst makes it visible.</p>
+        </div>
+        <div class="card">
+          <h3>Overtime & penalties</h3>
+          <p class="muted">Complex rules, easy to miss. Paylyst applies your rules consistently every time.</p>
+        </div>
+        <div class="card">
+          <h3>Track it over time</h3>
+          <p class="muted">Keep a history of checks so patterns don’t slip through the cracks.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section grid2" id="how">
+      <div class="card">
+        <div class="kicker">How it works</div>
+        <p class="lead">Designed for exhausted humans. Set it up once, then reuse it every payslip.</p>
+
+        <div class="steps">
+          <div class="step">
+            <b>Enter shifts</b> — manually or using templates.
+            <div class="muted">Stop retyping the same roster patterns.</div>
+          </div>
+          <div class="step">
+            <b>Configure pay rules</b> — base rate, overtime rules, public holidays.
+            <div class="muted">You define it once. Paylyst remembers.</div>
+          </div>
+          <div class="step">
+            <b>Calculate expected pay</b> — automatically.
+            <div class="muted">Clear breakdown you can actually understand.</div>
+          </div>
+          <div class="step">
+            <b>Compare with your payslip</b> and highlight discrepancies.
+            <div class="muted">Know what’s missing and track it.</div>
+          </div>
+        </div>
+
+        <div class="pillrow">
+          <span class="pill">⏱️ <b>Minutes</b> to check</span>
+          <span class="pill">🧠 <b>Low effort</b> workflow</span>
+          <span class="pill">📌 <b>History</b> saved</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kicker">Add screenshots</div>
+        <p class="muted">Replace this block with 2–3 screenshots from the app (Notion-style). On a website, images build trust fast.</p>
+        <div class="fakeimg">
+          <div>
+            <b>Screenshot slots</b><br/>
+            1) Enter hours / templates<br/>
+            2) Pay rules setup<br/>
+            3) Expected vs Actual result
+            <div class="mini" style="margin-top:8px">Tip: later you can add real PNG/JPG images by editing this HTML.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="kicker">Features</div>
+      <p class="lead">Everything you need to stop losing money quietly.</p>
+
+      <div class="grid3">
+        <div class="card">
+          <h3>Shift templates</h3>
+          <p class="muted">Reuse common roster patterns so checking doesn’t become a second job.</p>
+        </div>
+        <div class="card">
+          <h3>Detailed pay rules</h3>
+          <p class="muted">Base rate, overtime, weekends, public holidays — configured once.</p>
+        </div>
+        <div class="card">
+          <h3>Expected pay calculator</h3>
+          <p class="muted">Get a breakdown you can understand, not payroll jargon.</p>
+        </div>
+        <div class="card">
+          <h3>Discrepancy tracking</h3>
+          <p class="muted">See what’s missing, how much, and keep it consistent over time.</p>
+        </div>
+        <div class="card">
+          <h3>Payslip check history</h3>
+          <p class="muted">Build your own record. Stop starting from zero each pay cycle.</p>
+        </div>
+        <div class="card">
+          <h3>Premium tools</h3>
+          <p class="muted">Advanced workflows and features for people who want deeper tracking.</p>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:14px">
+        <b>Reality:</b> even if you only catch one missed allowance or an overtime error, Paylyst can pay for itself.
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="kicker">Pricing</div>
+      <p class="lead">Start simple. Upgrade only if you want the power tools.</p>
+
+      <div class="pricing">
+        <div class="card">
+          <h3>Free</h3>
+          <div class="price">$0</div>
+          <div class="small">Good for trying it and basic checks</div>
+          <ul>
+            <li>Basic pay calculation</li>
+            <li>Manual hours entry</li>
+            <li>Simple discrepancy check</li>
+          </ul>
+          <div style="margin-top:14px">
+            <a class="btn ghost" href="https://paylyst.base44.app/" target="_blank" rel="noreferrer">Try Free</a>
+          </div>
+        </div>
+
+        <div class="card" style="border-color: rgba(141,255,207,0.25); background: rgba(141,255,207,0.06);">
+          <h3>Premium</h3>
+          <div class="price">$<span id="premiumPrice">9</span><span class="small">/mo</span></div>
+          <div class="small">For regular checking + better time savings</div>
+          <ul>
+            <li>Shift templates</li>
+            <li>Advanced pay rules</li>
+            <li>Extended history & tracking</li>
+          </ul>
+          <div style="margin-top:14px">
+            <a class="btn primary" href="https://paylyst.base44.app/" target="_blank" rel="noreferrer">Start Premium</a>
+          </div>
+          <div class="mini" style="margin-top:10px">You can edit the price later in this file.</div>
+        </div>
+
+        <div class="card">
+          <h3>Department / Group</h3>
+          <div class="price">Talk</div>
+          <div class="small">For teams who want consistency</div>
+          <ul>
+            <li>Onboarding help</li>
+            <li>Shared templates</li>
+            <li>Support priority</li>
+          </ul>
+          <div style="margin-top:14px">
+            <a class="btn ghost" href="#contact">Contact</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="tiny">Note: buttons currently link to the app. Later you can replace with Stripe checkout links.</div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="kicker">FAQ</div>
+      <p class="lead">Short answers for busy people.</p>
+
+      <details>
+        <summary>Is this only for doctors?</summary>
+        <div class="muted" style="margin-top:8px">
+          Paylyst is designed with junior doctors in mind (complex pay rules + low time), but it can work for anyone with overtime/penalties and messy payslips.
+        </div>
+      </details>
+
+      <details>
+        <summary>Do I need to understand the award / EBA?</summary>
+        <div class="muted" style="margin-top:8px">
+          No. You enter your pay rules (or reuse templates). Paylyst does the consistent calculation and comparison.
+        </div>
+      </details>
+
+      <details>
+        <summary>What if I find a discrepancy?</summary>
+        <div class="muted" style="margin-top:8px">
+          Paylyst helps you quantify the difference and keep a record—so you can follow up with payroll with clearer information.
+        </div>
+      </details>
+
+      <details>
+        <summary>Is my data safe?</summary>
+        <div class="muted" style="margin-top:8px">
+          You control your data; Paylyst is built to help calculate and compare your pay. (Add your actual privacy statement here later.)
+        </div>
+      </details>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="kicker">Get updates</div>
+      <p class="lead">If you want, I can add an email capture form that connects to Mailchimp/ConvertKit later. For now, this saves locally or copies a message.</p>
+
+      <div class="card">
+        <b>Quick action:</b> copy a pre-filled message you can send to colleagues.
+        <div class="cta" style="margin-top:10px">
+          <button class="btn primary" id="copyMsgBtn" type="button">📣 Copy share message</button>
+          <a class="btn ghost" href="https://paylyst.base44.app/" target="_blank" rel="noreferrer">Open Paylyst</a>
+        </div>
+        <div class="tiny" id="toast" style="display:none; margin-top:10px;"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <b>Optional:</b> add a support email here.
+        <div class="muted">Example: <code style="color:rgba(233,238,252,.85)">support@paylyst.app</code></div>
+
+        <div class="formrow">
+          <input id="emailInput" type="email" placeholder="Your email (optional — stored locally only)" />
+          <button class="btn ghost" id="saveEmailBtn" type="button">Save</button>
+        </div>
+        <div class="mini" id="savedEmailNote"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center;">
+        <div>© <span id="year"></span> Paylyst</div>
+        <div class="mini">Made for junior doctors who shouldn’t have to “trust payroll”.</div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const APP_LINK = "https://paylyst.base44.app/";
+    const toast = document.getElementById("toast");
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(()=> toast.style.display="none", 2000);
+    }
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      try{
+        await navigator.clipboard.writeText(APP_LINK);
+        showToast("Copied app link ✅");
+      }catch(e){
+        showToast("Couldn’t copy automatically—select and copy: " + APP_LINK);
+      }
+    });
+
+    const shareMsg =
+`Pay mistakes are common in junior doctor payslips. Paylyst helps you calculate expected pay (overtime/penalties/PH) and compare to your payslip in minutes.
+Try it: ${APP_LINK}`;
+
+    document.getElementById("copyMsgBtn").addEventListener("click", async () => {
+      try{
+        await navigator.clipboard.writeText(shareMsg);
+        showToast("Copied share message ✅");
+      }catch(e){
+        showToast("Couldn’t copy automatically—try selecting the text manually.");
+      }
+    });
+
+    // Local-only email save (no server)
+    const emailInput = document.getElementById("emailInput");
+    const savedEmailNote = document.getElementById("savedEmailNote");
+    const saved = localStorage.getItem("paylyst_email");
+    if(saved){
+      emailInput.value = saved;
+      savedEmailNote.textContent = "Saved locally on this device ✅";
+    }
+
+    document.getElementById("saveEmailBtn").addEventListener("click", () => {
+      const v = (emailInput.value || "").trim();
+      if(!v){
+        localStorage.removeItem("paylyst_email");
+        savedEmailNote.textContent = "Cleared.";
+        showToast("Cleared ✅");
+        return;
+      }
+      localStorage.setItem("paylyst_email", v);
+      savedEmailNote.textContent = "Saved locally on this device ✅";
+      showToast("Saved ✅ (local only)");
+    });
+
+    // Easy tweak: set premium price number
+    // document.getElementById("premiumPrice").textContent = "12";
+  </script>
+</body>
+</html>
